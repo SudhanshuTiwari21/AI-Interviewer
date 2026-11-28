@@ -20,8 +20,14 @@ import {
 } from "@/lib/resume";
 import type { Difficulty, InterviewerMode } from "@/lib/question-engine";
 import { INTERVIEW_PRICE_INR } from "@/lib/plan-access";
-import { ensureRazorpayScriptLoaded } from "@/lib/payments/client";
-import { cn, uid } from "@/lib/utils";
+import {
+  clientTimezone,
+  ensureRazorpayScriptLoaded,
+  fetchPaymentRegion,
+  openPayPalCheckout,
+} from "@/lib/payments/client";
+import type { PaymentProvider } from "@/lib/payments/region-types";
+import { cn, formatCurrency, uid } from "@/lib/utils";
 import { LiveTranscriber } from "@/lib/speech";
 import {
   Check,
@@ -194,6 +200,9 @@ export default function SetupPage() {
   const [stressTest, setStressTest] = useState(true);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("razorpay");
+  const [interviewPrice, setInterviewPrice] = useState(INTERVIEW_PRICE_INR);
+  const [interviewCurrency, setInterviewCurrency] = useState<"INR" | "USD">("INR");
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
   const [roleQuery, setRoleQuery] = useState("");
   const [draftSessionId, setDraftSessionId] = useState<string | null>(null);
@@ -238,6 +247,12 @@ export default function SetupPage() {
       .catch(() => {
         setAvailableRoles([...TARGET_ROLES]);
       });
+    void fetchPaymentRegion().then((region) => {
+      if (cancelled || !region) return;
+      setPaymentProvider(region.provider);
+      setInterviewPrice(region.interview.amount);
+      setInterviewCurrency(region.interview.currency);
+    });
     return () => {
       cancelled = true;
     };
@@ -343,6 +358,61 @@ export default function SetupPage() {
     setPayError(null);
     setPaying(true);
     try {
+      const tz = clientTimezone();
+
+      if (paymentProvider === "paypal") {
+        const orderRes = await fetch("/api/payments/paypal/order", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productType: "interview",
+            timezone: tz,
+          }),
+        });
+        const orderData = await orderRes.json();
+        if (!orderData.ok) {
+          const msg =
+            orderData.code === "account_suspended"
+              ? (orderData.message as string) ||
+                "Your account is suspended. Please contact support."
+              : (orderData.message as string) ||
+                "Unable to initiate interview payment.";
+          setPayError(msg);
+          return;
+        }
+
+        const result = await openPayPalCheckout({
+          clientId: orderData.paypalClientId,
+          orderId: orderData.order.id,
+          onApprove: async (orderId) => {
+            const verifyRes = await fetch("/api/payments/paypal/capture", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                paypalOrderId: orderId,
+                transactionId: orderData.transactionId,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyData.ok) {
+              throw new Error(verifyData.message ?? "Payment verification failed.");
+            }
+          },
+        });
+
+        if (result === "cancelled") {
+          setPayError("Payment was cancelled.");
+          return;
+        }
+        if (result === "error") {
+          setPayError("Could not complete PayPal payment. Please try again.");
+          return;
+        }
+
+        beginInterviewSession(resume);
+        return;
+      }
+
       const scriptReady = await ensureRazorpayScriptLoaded();
       if (!scriptReady || !globalThis.window?.Razorpay) {
         setPayError("Could not load payment gateway. Please refresh and try again.");
@@ -354,7 +424,8 @@ export default function SetupPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           productType: "interview",
-          amountInr: INTERVIEW_PRICE_INR,
+          amountInr: interviewCurrency === "INR" ? interviewPrice : INTERVIEW_PRICE_INR,
+          timezone: tz,
         }),
       });
       const orderData = await orderRes.json();
@@ -437,10 +508,11 @@ export default function SetupPage() {
   const filteredRoles = availableRoles.filter((item) =>
     item.toLowerCase().includes(roleQuery.trim().toLowerCase()),
   );
+  const priceLabel = formatCurrency(interviewPrice, interviewCurrency);
   let startButtonLabel = "Pay and Start";
   if (paying) startButtonLabel = "Processing payment...";
   else if (draftSessionId) startButtonLabel = "Resume paid interview";
-  else if (resume) startButtonLabel = `Pay ₹${INTERVIEW_PRICE_INR} and Start`;
+  else if (resume) startButtonLabel = `Pay ${priceLabel} and Start`;
 
   if (sessionState === "checking") {
     return (
@@ -886,7 +958,8 @@ export default function SetupPage() {
               <div>
                 <p className="font-medium text-ink-900">Ready to begin?</p>
                 <p className="text-xs text-ink-500">
-                  CV-driven · {difficulty} difficulty · ~25–45 min · {targetRole} · ₹{INTERVIEW_PRICE_INR} per interview
+                  CV-driven · {difficulty} difficulty · ~25–45 min · {targetRole} · {priceLabel} per interview
+                  {paymentProvider === "paypal" ? " · PayPal" : ""}
                 </p>
               </div>
             </div>

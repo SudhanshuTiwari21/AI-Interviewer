@@ -13,6 +13,7 @@ import {
   acquireCoachingSlotHold,
   verifyActiveCoachingSlotHold,
 } from "@/lib/server/coaching-slot-holds";
+import { resolvePaymentContext } from "@/lib/payments/region";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,7 @@ const Body = z.object({
   productType: z.enum(["interview", "coaching"]),
   amountInr: z.number().int().positive(),
   referenceId: z.string().optional(),
+  timezone: z.string().optional(),
   metadata: z.record(z.string(), z.any()).optional(),
 });
 
@@ -46,6 +48,17 @@ export async function POST(req: Request) {
     );
   }
   const payload = parsed.data;
+
+  const paymentCtx = resolvePaymentContext(req, {
+    timezone: payload.timezone,
+  });
+  if (paymentCtx.provider !== "razorpay") {
+    return fail(
+      "validation_error",
+      "Razorpay checkout is only available for customers in India. Use PayPal for international payments.",
+      400,
+    );
+  }
 
   if (payload.productType === "coaching") {
     const coachId =
@@ -125,9 +138,15 @@ export async function POST(req: Request) {
         productType: payload.productType,
         referenceId: payload.referenceId ?? null,
         amountInr,
+        currency: "INR",
         status: "created",
+        provider: "razorpay",
         razorpayOrderId: order.id,
-        metadata: (payload.metadata ?? {}) as Record<string, unknown>,
+        metadata: {
+          ...(payload.metadata ?? {}),
+          region: paymentCtx.region,
+          country: paymentCtx.country,
+        } as Record<string, unknown>,
       })
       .returning({
         id: schema.paymentTransactions.id,

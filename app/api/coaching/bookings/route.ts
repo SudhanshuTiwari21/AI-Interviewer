@@ -23,22 +23,35 @@ import {
 
 export const runtime = "nodejs";
 
-const Body = z.object({
-  techArea: z.string().trim().min(2).max(120),
-  coachId: z.string().trim().min(2),
-  coachName: z.string().trim().min(2),
-  coachEmail: z.string().trim().email(),
-  coachTimezone: z.string().trim().min(2).max(100).optional(),
-  startsAt: z
-    .string()
-    .min(16)
-    .max(44)
-    .refine((s) => !Number.isNaN(Date.parse(s)), "Invalid slot time."),
-  amountInr: z.number().int().positive(),
-  paymentTransactionId: z.string().uuid(),
-  razorpayOrderId: z.string().min(1),
-  razorpayPaymentId: z.string().min(1),
-});
+const Body = z
+  .object({
+    techArea: z.string().trim().min(2).max(120),
+    coachId: z.string().trim().min(2),
+    coachName: z.string().trim().min(2),
+    coachEmail: z.string().trim().email(),
+    coachTimezone: z.string().trim().min(2).max(100).optional(),
+    startsAt: z
+      .string()
+      .min(16)
+      .max(44)
+      .refine((s) => !Number.isNaN(Date.parse(s)), "Invalid slot time."),
+    amountInr: z.number().int().positive(),
+    paymentTransactionId: z.string().uuid(),
+    razorpayOrderId: z.string().min(1).optional(),
+    razorpayPaymentId: z.string().min(1).optional(),
+    paypalOrderId: z.string().min(1).optional(),
+    paypalCaptureId: z.string().min(1).optional(),
+  })
+  .superRefine((val, ctx) => {
+    const hasRazorpay = !!val.razorpayOrderId && !!val.razorpayPaymentId;
+    const hasPaypal = !!val.paypalOrderId && !!val.paypalCaptureId;
+    if (!hasRazorpay && !hasPaypal) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Payment provider details are required.",
+      });
+    }
+  });
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -114,8 +127,22 @@ export async function POST(req: Request) {
   if (paymentTx.productType !== "coaching") {
     return fail("validation_error", "Invalid payment type for coaching.", 400);
   }
-  if (
-    Number(paymentTx.amountInr) !== Number(body.amountInr) ||
+  if (Number(paymentTx.amountInr) !== Number(body.amountInr)) {
+    return fail("validation_error", "Payment details mismatch.", 400);
+  }
+  const isPaypal = paymentTx.provider === "paypal";
+  if (isPaypal) {
+    if (
+      !body.paypalOrderId ||
+      !body.paypalCaptureId ||
+      paymentTx.paypalOrderId !== body.paypalOrderId ||
+      paymentTx.paypalCaptureId !== body.paypalCaptureId
+    ) {
+      return fail("validation_error", "Payment details mismatch.", 400);
+    }
+  } else if (
+    !body.razorpayOrderId ||
+    !body.razorpayPaymentId ||
     paymentTx.razorpayOrderId !== body.razorpayOrderId ||
     paymentTx.razorpayPaymentId !== body.razorpayPaymentId
   ) {
@@ -188,8 +215,10 @@ export async function POST(req: Request) {
         amountInr: body.amountInr,
         paymentStatus: "paid",
         paymentTransactionId: body.paymentTransactionId,
-        razorpayOrderId: body.razorpayOrderId,
-        razorpayPaymentId: body.razorpayPaymentId,
+        razorpayOrderId: body.razorpayOrderId ?? null,
+        razorpayPaymentId: body.razorpayPaymentId ?? null,
+        paypalOrderId: body.paypalOrderId ?? null,
+        paypalCaptureId: body.paypalCaptureId ?? null,
         status: "pending",
         coachApprovalTokenHash: tokenHash,
       })

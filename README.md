@@ -82,9 +82,14 @@ Fill in `.env.local`:
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Nodemailer SMTP credentials |
 | `EMAIL_FROM` | The "From" header on outgoing emails |
 | `ADMIN_EMAIL` | Where the admin copy of reports should land |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay server keys for order creation + signature verification |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay server keys for order creation + signature verification (India / INR) |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Optional client key id override (falls back to `RAZORPAY_KEY_ID`) |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook signing secret used by `/api/payments/razorpay/webhook` |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | PayPal REST credentials for international / USD checkout ($19 interview) |
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal JS SDK client id (falls back to `PAYPAL_CLIENT_ID`) |
+| `PAYPAL_MODE` | `sandbox` or `live` (default `sandbox`) |
+| `PAYPAL_WEBHOOK_ID` | Optional PayPal webhook id for `/api/payments/paypal/webhook` |
+| `PAYMENT_REGION_OVERRIDE` | Optional `IN` or `INTL` to force gateway selection while testing |
 | `NEXT_PUBLIC_OPENAI_API_KEY` | Optional – enables dynamic follow-ups in demo mode |
 
 ### 3. Spin up Postgres (one option: Docker)

@@ -9,9 +9,16 @@ import { Badge } from "@/components/ui/Badge";
 import { store } from "@/lib/store";
 import { buildSlotsForCoach, isCoachAvailableOnDay, type Coach } from "@/lib/coaches";
 import { DEFAULT_COACHING_SESSION_MINUTES } from "@/lib/coaching/constants";
-import { ensureRazorpayScriptLoaded } from "@/lib/payments/client";
+import {
+  clientTimezone,
+  ensureRazorpayScriptLoaded,
+  fetchPaymentRegion,
+  openPayPalCheckout,
+} from "@/lib/payments/client";
+import { coachingAmountUsdFromInr } from "@/lib/payments/pricing";
+import type { PaymentProvider } from "@/lib/payments/region-types";
 import { TARGET_ROLES } from "@/lib/target-roles";
-import { cn, formatDate, uid } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, uid } from "@/lib/utils";
 import {
   CalendarClock,
   CheckCircle2,
@@ -123,10 +130,12 @@ function ScheduleInner() {
     techArea: string;
     startsAt: string;
     amountInr: number;
+    currency: "INR" | "USD";
     durationMin: number;
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("razorpay");
   const [isHoldingSlot, setIsHoldingSlot] = useState(false);
   const holdCoachIdRef = useRef<string | null>(null);
   const holdStartsAtRef = useRef<string | null>(null);
@@ -157,6 +166,9 @@ function ScheduleInner() {
       .catch(() => {
         setTechAreas([...TARGET_ROLES]);
       });
+    void fetchPaymentRegion().then((region) => {
+      if (region) setPaymentProvider(region.provider);
+    });
   }, [router]);
 
   useEffect(() => {
@@ -470,6 +482,109 @@ function ScheduleInner() {
         router.replace("/login?next=/schedule");
         return;
       }
+      const tz = clientTimezone();
+      const bookingBase = {
+        techArea: selectedTechArea,
+        coachId: coach.id,
+        coachName: coach.name,
+        coachEmail: coach.email,
+        coachTimezone:
+          coach.timezone ||
+          Intl.DateTimeFormat().resolvedOptions().timeZone ||
+          "UTC",
+        startsAt: selectedSlot,
+      };
+
+      if (paymentProvider === "paypal") {
+        const amountUsd = coachingAmountUsdFromInr(coach.perSessionRateInr);
+        const orderRes = await fetch("/api/payments/paypal/order", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productType: "coaching",
+            amountInr: coach.perSessionRateInr,
+            amountUsd,
+            timezone: tz,
+            metadata: {
+              coachId: coach.id,
+              techArea: selectedTechArea,
+              startsAt: selectedSlot,
+            },
+          }),
+        });
+        const orderData = await orderRes.json();
+        if (!orderData.ok) {
+          const msg =
+            orderData.code === "account_suspended"
+              ? (orderData.message as string) ||
+                "Your account is suspended. Please contact support."
+              : (orderData.message as string) || "Could not start payment.";
+          setError(msg);
+          return;
+        }
+
+        const result = await openPayPalCheckout({
+          clientId: orderData.paypalClientId,
+          orderId: orderData.order.id,
+          onApprove: async (orderId) => {
+            const verifyRes = await fetch("/api/payments/paypal/capture", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                paypalOrderId: orderId,
+                transactionId: orderData.transactionId,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyData.ok) {
+              throw new Error(verifyData.message ?? "Payment verification failed.");
+            }
+            const res = await fetch("/api/coaching/bookings", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                ...bookingBase,
+                amountInr: amountUsd,
+                paymentTransactionId: verifyData.transaction.id,
+                paypalOrderId: verifyData.transaction.paypalOrderId,
+                paypalCaptureId: verifyData.transaction.paypalCaptureId,
+              }),
+            });
+            const data = await res.json();
+            if (!data.ok || !data.booking?.id) {
+              throw new Error(data.message ?? "Could not create coaching booking.");
+            }
+            const bookedIso = new Date(selectedSlot).toISOString();
+            appendRecentBooking(coach.id, bookedIso);
+            setBookedSlots((prev) =>
+              mergeOccupiedSlots([...prev, bookedIso], coach.id),
+            );
+            setConfirmed({
+              id: data.booking.id ?? uid("cb"),
+              coachName: coach.name,
+              techArea: selectedTechArea,
+              startsAt: selectedSlot,
+              amountInr: amountUsd,
+              currency: "USD",
+              durationMin: sessionMins,
+            });
+          },
+        });
+
+        if (result === "cancelled") {
+          setError("Payment was cancelled.");
+          await releaseSlotHold(coach.id, selectedSlot);
+          return;
+        }
+        if (result === "error") {
+          setError("Could not complete PayPal payment. Please try again.");
+          return;
+        }
+        await releaseSlotHold(coach.id, selectedSlot);
+        setSelectedSlot(null);
+        return;
+      }
+
       const scriptReady = await ensureRazorpayScriptLoaded();
       if (!scriptReady || !globalThis.window?.Razorpay) {
         setError("Could not load payment gateway. Please refresh and try again.");
@@ -481,6 +596,7 @@ function ScheduleInner() {
         body: JSON.stringify({
           productType: "coaching",
           amountInr: coach.perSessionRateInr,
+          timezone: tz,
           metadata: {
             coachId: coach.id,
             techArea: selectedTechArea,
@@ -545,15 +661,7 @@ function ScheduleInner() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          techArea: selectedTechArea,
-          coachId: coach.id,
-          coachName: coach.name,
-          coachEmail: coach.email,
-          coachTimezone:
-            coach.timezone ||
-            Intl.DateTimeFormat().resolvedOptions().timeZone ||
-            "UTC",
-          startsAt: selectedSlot,
+          ...bookingBase,
           amountInr: coach.perSessionRateInr,
           paymentTransactionId: verifyData.transaction.id,
           razorpayOrderId: paymentResult.razorpay_order_id,
@@ -576,6 +684,7 @@ function ScheduleInner() {
         techArea: selectedTechArea,
         startsAt: selectedSlot,
         amountInr: coach.perSessionRateInr,
+        currency: "INR",
         durationMin: sessionMins,
       });
       await releaseSlotHold(coach.id, selectedSlot);
@@ -647,7 +756,7 @@ function ScheduleInner() {
                     · {formatSessionLengthLabel(confirmed.durationMin)}
                   </Row>
                   <Row icon={<IndianRupee className="size-3.5" />}>
-                    ₹{confirmed.amountInr} paid
+                    {formatCurrency(confirmed.amountInr, confirmed.currency)} paid
                   </Row>
                   <Row icon={<Globe className="size-3.5" />}>
                     Booking ID · {confirmed.id}
@@ -740,8 +849,14 @@ function ScheduleInner() {
                     <p className="mt-2 line-clamp-3 text-xs text-ink-600">{coach.description}</p>
                   ) : null}
                   <p className="mt-2 text-xs text-ink-500">
-                    ★ {coach.rating.toFixed(2)} ({coach.reviewCount ?? 0} reviews) · ₹
-                    {coach.perSessionRateInr} per session
+                    ★ {coach.rating.toFixed(2)} ({coach.reviewCount ?? 0} reviews) ·{" "}
+                    {paymentProvider === "paypal"
+                      ? formatCurrency(
+                          coachingAmountUsdFromInr(coach.perSessionRateInr),
+                          "USD",
+                        )
+                      : formatCurrency(coach.perSessionRateInr, "INR")}{" "}
+                    per session
                   </p>
                   <Button
                     variant="ghost"
@@ -872,7 +987,14 @@ function ScheduleInner() {
               <div className="flex flex-col items-stretch justify-between gap-3 border-t border-ink-100 bg-ink-50/50 px-5 py-4 sm:flex-row sm:items-center">
                 <p className="text-xs text-ink-500">
                   {selectedSlot
-                    ? `${formatDate(selectedSlot)} at ${new Date(selectedSlot).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · ${formatSessionLengthLabel(sessionMins)} · ₹${coach?.perSessionRateInr ?? 0} per session`
+                    ? `${formatDate(selectedSlot)} at ${new Date(selectedSlot).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · ${formatSessionLengthLabel(sessionMins)} · ${
+                        paymentProvider === "paypal"
+                          ? formatCurrency(
+                              coachingAmountUsdFromInr(coach?.perSessionRateInr ?? 0),
+                              "USD",
+                            )
+                          : formatCurrency(coach?.perSessionRateInr ?? 0, "INR")
+                      } per session`
                     : "Pick a slot to continue"}
                 </p>
                 <div className="flex flex-col items-stretch gap-2">
@@ -886,7 +1008,11 @@ function ScheduleInner() {
                     onClick={confirm}
                     disabled={!selectedSlot || isSubmitting || !coach}
                   >
-                    {isSubmitting ? "Processing payment..." : "Pay & request booking"}
+                    {isSubmitting
+                      ? "Processing payment..."
+                      : paymentProvider === "paypal"
+                        ? "Pay with PayPal & request booking"
+                        : "Pay & request booking"}
                   </Button>
                 </div>
               </div>
@@ -943,8 +1069,15 @@ function ScheduleInner() {
                         <p className="mt-2 line-clamp-3 text-xs text-ink-600">{c.description}</p>
                       ) : null}
                       <p className="mt-2 text-xs text-ink-500">
-                        ★ {c.rating.toFixed(2)} ({c.reviewCount ?? 0} reviews) · {c.sessions} sessions · ₹
-                        {c.perSessionRateInr} per session
+                        ★ {c.rating.toFixed(2)} ({c.reviewCount ?? 0} reviews) ·{" "}
+                        {c.sessions} sessions ·{" "}
+                        {paymentProvider === "paypal"
+                          ? formatCurrency(
+                              coachingAmountUsdFromInr(c.perSessionRateInr),
+                              "USD",
+                            )
+                          : formatCurrency(c.perSessionRateInr, "INR")}{" "}
+                        per session
                       </p>
                     </button>
                   ))}

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/Button";
-import { INTERVIEW_PRICE_INR } from "@/lib/plan-access";
+import { InterviewPriceLabel } from "@/components/marketing/InterviewPriceLabel";
 import { ArrowRight, Sparkles, ShieldCheck, Mic } from "lucide-react";
 
 export function Hero() {
@@ -41,7 +41,9 @@ export function Hero() {
             <span className="inline-flex items-center gap-1.5">
               <Mic className="size-3.5 text-accent-500" /> Real-time speech-to-text
             </span>
-            <span>Flat ₹{INTERVIEW_PRICE_INR} per interview</span>
+            <span>
+              <InterviewPriceLabel />
+            </span>
           </div>
         </div>
 

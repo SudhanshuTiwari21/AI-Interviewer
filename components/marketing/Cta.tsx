@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/Button";
-import { INTERVIEW_PRICE_INR } from "@/lib/plan-access";
+import { InterviewPriceLabel } from "@/components/marketing/InterviewPriceLabel";
 import { ArrowRight } from "lucide-react";
 
 export function Cta() {
@@ -15,7 +15,8 @@ export function Cta() {
               Walk into your next interview already warmed up.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-ink-300">
-              Candidates can join using Selectwise. Each interview is just ₹{INTERVIEW_PRICE_INR}.
+              Candidates can join using Selectwise. Each interview is just{" "}
+              <InterviewPriceLabel prefix="" suffix="" />.
             </p>
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button

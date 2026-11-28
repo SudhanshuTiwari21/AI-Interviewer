@@ -9,7 +9,13 @@ import { INTERVIEW_PRICE_INR } from "@/lib/plan-access";
 import { SuspendedAccountNotice } from "@/components/auth/SuspendedAccountNotice";
 import { authClient } from "@/lib/auth/client";
 import { store } from "@/lib/store";
-import { ensureRazorpayScriptLoaded } from "@/lib/payments/client";
+import {
+  clientTimezone,
+  ensureRazorpayScriptLoaded,
+  fetchPaymentRegion,
+  openPayPalCheckout,
+} from "@/lib/payments/client";
+import type { PaymentProvider } from "@/lib/payments/region-types";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
   ShieldCheck,
@@ -35,6 +41,8 @@ export default function CheckoutPage() {
 function CheckoutInner() {
   const router = useRouter();
   const [interviewPrice, setInterviewPrice] = useState(INTERVIEW_PRICE_INR);
+  const [interviewCurrency, setInterviewCurrency] = useState<"INR" | "USD">("INR");
+  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("razorpay");
   const [supportEmail, setSupportEmail] = useState("hi@selectwise.app");
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [authGate, setAuthGate] = useState<"loading" | "ready" | "suspended">("loading");
@@ -62,9 +70,6 @@ function CheckoutInner() {
       .then((r) => r.json())
       .then((d) => {
         if (!d.ok) return;
-        if (typeof d.settings?.pricePerInterviewInr === "number") {
-          setInterviewPrice(d.settings.pricePerInterviewInr);
-        }
         if (typeof d.settings?.supportEmail === "string") {
           setSupportEmail(d.settings.supportEmail);
         }
@@ -72,6 +77,17 @@ function CheckoutInner() {
           setMaintenanceMode(true);
         }
       });
+
+    void fetchPaymentRegion().then((region) => {
+      if (cancelled || !region) return;
+      setPaymentProvider(region.provider);
+      setInterviewPrice(region.interview.amount);
+      setInterviewCurrency(region.interview.currency);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   if (authGate === "loading") {
@@ -110,6 +126,53 @@ function CheckoutInner() {
       return;
     }
     try {
+      const tz = clientTimezone();
+
+      if (paymentProvider === "paypal") {
+        const orderRes = await fetch("/api/payments/paypal/order", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productType: "interview",
+            timezone: tz,
+          }),
+        });
+        const orderData = await orderRes.json();
+        if (!orderData.ok) {
+          setError(orderData.message ?? "Unable to start payment.");
+          return;
+        }
+        const result = await openPayPalCheckout({
+          clientId: orderData.paypalClientId,
+          orderId: orderData.order.id,
+          onApprove: async (orderId) => {
+            const verifyRes = await fetch("/api/payments/paypal/capture", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                paypalOrderId: orderId,
+                transactionId: orderData.transactionId,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyData.ok) {
+              throw new Error(verifyData.message ?? "Payment verification failed.");
+            }
+          },
+        });
+        if (result === "cancelled") {
+          setError("Payment was cancelled.");
+          return;
+        }
+        if (result === "error") {
+          setError("Could not complete PayPal payment. Please try again.");
+          return;
+        }
+        setDone(true);
+        setTimeout(() => router.push("/interview/setup"), 900);
+        return;
+      }
+
       const scriptReady = await ensureRazorpayScriptLoaded();
       if (!scriptReady || !globalThis.window?.Razorpay) {
         setError("Could not load payment gateway. Please refresh and try again.");
@@ -121,6 +184,7 @@ function CheckoutInner() {
         body: JSON.stringify({
           productType: "interview",
           amountInr: interviewPrice,
+          timezone: tz,
         }),
       });
       const orderData = await orderRes.json();
@@ -180,6 +244,8 @@ function CheckoutInner() {
   }
 
   const total = interviewPrice;
+  const priceLabel = formatCurrency(total, interviewCurrency);
+  const gatewayLabel = paymentProvider === "paypal" ? "PayPal" : "Razorpay";
 
   return (
     <div className="min-h-screen bg-ink-50/40">
@@ -202,12 +268,12 @@ function CheckoutInner() {
           >
             <h1 className="text-xl font-semibold text-ink-900">Checkout</h1>
             <p className="mt-1 text-sm text-ink-500">
-              Secure payment powered by Razorpay.
+              Secure payment powered by {gatewayLabel}.
             </p>
 
             <div className="mt-7 rounded-xl border border-ink-200 bg-ink-50/50 p-4 text-sm text-ink-600">
-              You will be redirected to Razorpay's secure checkout to complete your
-              payment. Once successful, your interview will unlock immediately.
+              You will complete payment via {gatewayLabel}&apos;s secure checkout.
+              Once successful, your interview will unlock immediately.
             </div>
 
             <div className="mt-7 flex items-center gap-2 rounded-xl bg-ink-50 px-4 py-3 text-xs text-ink-600">
@@ -233,7 +299,7 @@ function CheckoutInner() {
                   <Check className="size-4" /> Payment successful
                 </>
               ) : (
-                <>Pay {formatCurrency(total, "INR")}</>
+                <>Pay {priceLabel}</>
               )}
             </Button>
           </form>
@@ -253,7 +319,7 @@ function CheckoutInner() {
                   </p>
                 </div>
                 <p className="text-sm font-medium text-ink-900">
-                  {formatCurrency(interviewPrice, "INR")}
+                  {priceLabel}
                 </p>
               </div>
               <ul className="mt-5 space-y-2 border-t border-ink-100 pt-5 text-xs text-ink-700">
@@ -271,10 +337,10 @@ function CheckoutInner() {
                 ))}
               </ul>
               <dl className="mt-5 space-y-1.5 border-t border-ink-100 pt-5 text-sm">
-                <Row label="Subtotal" value={formatCurrency(interviewPrice, "INR")} />
+                <Row label="Subtotal" value={priceLabel} />
                 <Row
                   label="Total due today"
-                  value={formatCurrency(total, "INR")}
+                  value={priceLabel}
                   bold
                 />
               </dl>

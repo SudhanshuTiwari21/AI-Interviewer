@@ -1,4 +1,6 @@
 export const INTERVIEW_PRICE_INR = 199;
+/** Flat interview price for users outside India (PayPal, USD). */
+export const INTERVIEW_PRICE_USD = 19;
 
 export function canUsePremiumControls() {
   return true;

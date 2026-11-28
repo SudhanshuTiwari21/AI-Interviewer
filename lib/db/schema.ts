@@ -88,6 +88,8 @@ export const coachingBookings = pgTable(
     razorpayOrderId: text("razorpay_order_id"),
     razorpayPaymentId: text("razorpay_payment_id"),
     razorpayRefundId: text("razorpay_refund_id"),
+    paypalOrderId: text("paypal_order_id"),
+    paypalCaptureId: text("paypal_capture_id"),
     status: text("status").notNull().default("pending"),
     refundReason: text("refund_reason"),
     refundRequestedAt: timestamp("refund_requested_at", { withTimezone: true }),
@@ -202,12 +204,16 @@ export const paymentTransactions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     productType: text("product_type").notNull(), // interview | coaching
     referenceId: text("reference_id"),
+    /** Major currency units (₹ or $) — column name is historical. */
     amountInr: integer("amount_inr").notNull(),
     currency: text("currency").notNull().default("INR"),
     status: text("status").notNull().default("created"), // created | paid | failed
-    razorpayOrderId: text("razorpay_order_id").notNull().unique(),
+    provider: text("provider").notNull().default("razorpay"), // razorpay | paypal
+    razorpayOrderId: text("razorpay_order_id").unique(),
     razorpayPaymentId: text("razorpay_payment_id"),
     razorpaySignature: text("razorpay_signature"),
+    paypalOrderId: text("paypal_order_id").unique(),
+    paypalCaptureId: text("paypal_capture_id"),
     metadata: jsonb("metadata").notNull().default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -240,6 +246,26 @@ export const razorpayWebhookEvents = pgTable(
   (t) => ({
     eventTypeIdx: index("razorpay_webhook_events_event_type_idx").on(t.eventType),
     statusIdx: index("razorpay_webhook_events_status_idx").on(t.processingStatus),
+  }),
+);
+
+export const paypalWebhookEvents = pgTable(
+  "paypal_webhook_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: text("event_id").notNull().unique(),
+    eventType: text("event_type").notNull(),
+    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    processingStatus: text("processing_status").notNull().default("received"),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    eventTypeIdx: index("paypal_webhook_events_event_type_idx").on(t.eventType),
+    statusIdx: index("paypal_webhook_events_status_idx").on(t.processingStatus),
   }),
 );
 
@@ -492,6 +518,7 @@ export type CoachRow = typeof coaches.$inferSelect;
 export type InterviewReportRow = typeof interviewReports.$inferSelect;
 export type PaymentTransactionRow = typeof paymentTransactions.$inferSelect;
 export type RazorpayWebhookEventRow = typeof razorpayWebhookEvents.$inferSelect;
+export type PaypalWebhookEventRow = typeof paypalWebhookEvents.$inferSelect;
 export type RefundEventRow = typeof refundEvents.$inferSelect;
 export type CoachingFeedbackRow = typeof coachingFeedback.$inferSelect;
 export type MeetingTranscriptRow = typeof meetingTranscripts.$inferSelect;
