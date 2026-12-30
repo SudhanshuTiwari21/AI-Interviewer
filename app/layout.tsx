@@ -23,6 +23,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <meta
+          name="business-profile-verification"
+          content="FwuX8KqQl9b22F0OkX1NR9nUbMUtCVoIUzxvUxGcZ7w"
+        />
         <link
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
