@@ -18,10 +18,35 @@ const FIXES = {
   ownership: ["Your strongest skill. You said what you did, not just the team.", "Keep it. Add what you’d do differently."],
 } as const;
 
+const SKILLS = [
+  ["communication", "Communication", 78],
+  ["depth", "Technical depth", 71],
+  ["problem", "Problem solving", 76],
+  ["structure", "Structure", 62],
+  ["ownership", "Ownership", 83],
+] as const;
+
 const QUIZ = [
   { id: "w2", label: "Week 2", right: false },
   { id: "w5", label: "Week 5", right: true },
   { id: "w9", label: "Week 9", right: false },
+] as const;
+
+const SLIDES = [
+  { id: "class", label: "Classroom" },
+  { id: "lesson", label: "Lesson" },
+  { id: "exam", label: "Exam" },
+  { id: "hiro", label: "Hiro" },
+  { id: "coach", label: "Coach" },
+] as const;
+
+const COURSES = [
+  ["Product course", "Week 3 of 8", "68%"],
+  ["Reading growth charts", "Lesson, 6 min", "Open"],
+  ["Timed exam", "20 questions", "Fri"],
+  ["Hiro checkpoint", "After the exam", "74"],
+  ["Live class", "Thu, 6:30 pm", "Coach"],
+  ["Interview structure", "Module 4", "Next"],
 ] as const;
 
 type Skill = keyof typeof FIXES;
@@ -67,7 +92,6 @@ function readAnswer(text: string) {
 }
 
 export function Demo1Landing() {
-  const headerRef = useRef<HTMLElement>(null);
   const oneRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -84,6 +108,8 @@ export function Demo1Landing() {
   const [answer, setAnswer] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [reply, setReply] = useState<ReturnType<typeof readAnswer> | null>(null);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -145,6 +171,12 @@ export function Demo1Landing() {
   }, []);
 
   useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setSlide((value) => (value + 1) % SLIDES.length), 4600);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  useEffect(() => {
     if (!thinking || !answer) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => {
@@ -176,11 +208,13 @@ export function Demo1Landing() {
   }
 
   const nav = [
-    ["#learn", "Learn"],
+    ["#learn", "Academy"],
     ["#hiro", "Hiro"],
     ["#coaching", "Coaching"],
     ["#pricing", "Pricing"],
   ] as const;
+
+  const activeSkill = SKILLS.find(([id]) => id === skill) ?? SKILLS[3];
 
   return (
     <div className="demo1">
@@ -199,7 +233,7 @@ export function Demo1Landing() {
 
       <a className="skip" href="#main">Skip to content</a>
 
-      <header className={`site-header${menuOpen ? " open" : ""}${overDark ? " over-dark" : ""}`} id="header" ref={headerRef}>
+      <header className={`site-header${menuOpen ? " open" : ""}${overDark ? " over-dark" : ""}`} id="header">
         <div className="glass">
           <div className="glass-inner">
             <a className="brand" href="#main" aria-label="SelectWise home">
@@ -212,7 +246,7 @@ export function Demo1Landing() {
             </nav>
             <div className="header-actions">
               <a className="login" href="/login">Log in</a>
-              <a className="btn btn-blue btn-sm" href="/interview/setup">Start Hiro</a>
+              <a className="btn btn-blue btn-sm" href="/signup">Join academy</a>
               <button
                 className="menu-btn"
                 type="button"
@@ -243,64 +277,145 @@ export function Demo1Landing() {
           <div className="wrap">
             <div className="hero-copy">
               <div>
-                <span className="preview-flag">Academy preview</span>
-                <h1>Learn it, then prove it.</h1>
+                <span className="preview-flag">SelectWise Academy</span>
+                <h1>Learn the week. Then prove it.</h1>
               </div>
               <div className="hero-side">
-                <p>Take the lesson, check what stuck, then sit with Hiro. When you want a person, book a coach.</p>
+                <p>Courses, practice, and exams in one classroom. Hiro and a coach close the week, so the lesson does not stop at the video.</p>
                 <div className="actions">
-                  <a className="btn btn-blue" href="/interview/setup">Start Hiro <Icon id="i-arrow" /></a>
-                  <a className="btn btn-ghost" href="#learn">See the class</a>
+                  <a className="btn btn-blue" href="#learn">See the academy <Icon id="i-arrow" /></a>
+                  <a className="btn btn-ghost" href="/interview/setup">Try Hiro</a>
                 </div>
               </div>
             </div>
 
-            <div className="scene" role="img" aria-label="Sample week. A lesson on growth charts becomes a quiz, then a Hiro question, a score of 74, and a coach session.">
-              <div className="win">
-                <div className="win-bar">
-                  <span className="win-title">Product course <em>Week 3</em></span>
-                  <span className="steps"><b className="on" /><b className="on" /><b className="now" /><b /><b /><b /></span>
-                  <span className="rec"><i />12:48</span>
-                </div>
-                <div className="win-body">
-                  <div className="tile">
-                    <img src={`${ASSET}/hiro.jpg`} alt="" width={900} height={768} />
-                    <span className="tile-name"><b>Hiro</b> <span className="wave"><i /><i /><i /><i /><i /></span></span>
-                  </div>
-                  <div className="ask">
-                    <span className="tag">After the lesson</span>
-                    <p className="q">The chart <mark>speeds up after week 5</mark>. What would you check before you trust that?</p>
-                    <div className="answer">
-                      <div className="answer-top"><span>Your answer</span><span className="seg"><b>Voice</b><span>Text</span></span></div>
-                      <p>I would look at whether the jump came from one campaign or from a real change in the product<span className="caret" /></p>
-                      <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={34} /></div>
+            <div
+              className="hero-carousel"
+              aria-roledescription="carousel"
+              aria-label="Academy week"
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocusCapture={() => setPaused(true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false);
+              }}
+            >
+              <div className="carousel-stage">
+                <article className={`slide${slide === 0 ? " on" : ""}`} aria-hidden={slide !== 0}>
+                  <div className="dash">
+                    <div className="dash-top"><span>Student dashboard</span><b>Product course</b></div>
+                    <div className="dash-grid">
+                      <div className="dash-card wide">
+                        <small>Continue learning</small>
+                        <b>Reading a growth chart</b>
+                        <span className="track"><i style={{ width: "68%" }} /></span>
+                        <em>68% of the course</em>
+                      </div>
+                      <div className="dash-card"><small>Live class</small><b>Thu 6:30 pm</b><span>Attendance opens 10 min before</span></div>
+                      <div className="dash-card"><small>Exam due</small><b>Friday</b><span>20 questions, timed</span></div>
+                      <div className="dash-card"><small>Hiro checkpoint</small><b>After the exam</b><span>Scored report for the coach</span></div>
                     </div>
                   </div>
+                </article>
+
+                <article className={`slide${slide === 1 ? " on" : ""}`} aria-hidden={slide !== 1}>
+                  <div className="lesson-slide">
+                    <div className="ui lesson-card">
+                      <div className="screen">
+                        <span className="play"><Icon id="i-play" /></span>
+                        <svg className="plot" viewBox="0 0 320 170" fill="none"><path d="M24 12v134h280" stroke="#9FB2EE" strokeWidth="2" /><path d="M24 146C110 140 170 110 290 26" stroke="#4C6CF3" strokeWidth="4" strokeLinecap="round" /><path d="M190 146V98" stroke="#6F8FFB" strokeWidth="2" strokeDasharray="5 5" /><circle cx="190" cy="98" r="6" fill="#fff" stroke="#3E5BDD" strokeWidth="3" /></svg>
+                      </div>
+                      <div className="lesson-meta"><b>Reading a growth chart</b><small>Lesson, 6 min · notes attached</small></div>
+                      <span className="track"><i /></span>
+                    </div>
+                    <div className="ui quiz-card">
+                      <small>Check yourself</small>
+                      <b>Where does growth start to speed up?</b>
+                      <span className="opt">Week 2</span>
+                      <span className="opt right">Week 5 <Icon id="i-check" /></span>
+                      <span className="opt">Week 9</span>
+                    </div>
+                  </div>
+                </article>
+
+                <article className={`slide${slide === 2 ? " on" : ""}`} aria-hidden={slide !== 2}>
+                  <div className="exam-slide">
+                    <div className="exam-top"><span>Timed exam</span><b>18:42</b></div>
+                    <p>Question 7 of 20</p>
+                    <h3>Sales rose after week 5. Which check comes first?</h3>
+                    <span className="opt">Assume the chart is right</span>
+                    <span className="opt right">See whether one campaign caused the jump</span>
+                    <span className="opt">Skip to the interview</span>
+                    <div className="exam-foot"><span>Auto-graded</span><b>Scorecard after submit</b></div>
+                  </div>
+                </article>
+
+                <article className={`slide${slide === 3 ? " on" : ""}`} aria-hidden={slide !== 3}>
+                  <div className="win">
+                    <div className="win-bar">
+                      <span className="win-title">Hiro checkpoint <em>After the exam</em></span>
+                      <span className="rec"><i />12:48</span>
+                    </div>
+                    <div className="win-body">
+                      <div className="tile">
+                        <img src={`${ASSET}/hiro.jpg`} alt="" width={900} height={768} />
+                        <span className="tile-name"><b>Hiro</b> <span className="wave"><i /><i /><i /><i /><i /></span></span>
+                      </div>
+                      <div className="ask">
+                        <span className="tag">From this week’s lesson</span>
+                        <p className="q">The chart <mark>speeds up after week 5</mark>. What would you check before you trust that?</p>
+                        <div className="answer">
+                          <div className="answer-top"><span>Your answer</span><span className="seg"><b>Voice</b><span>Text</span></span></div>
+                          <p>I would look at whether the jump came from one campaign<span className="caret" /></p>
+                          <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={28} /></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <article className={`slide${slide === 4 ? " on" : ""}`} aria-hidden={slide !== 4}>
+                  <div className="coach-slide">
+                    <div className="coach-report">
+                      <small>Coach sees this first</small>
+                      <b>Exam 81 · Hiro 74</b>
+                      <p>Structure dropped on the follow-up. Start the meeting there.</p>
+                    </div>
+                    <div className="ui booking">
+                      <div className="bk-head"><span className="avatar">PM</span><span><b>Product coach</b><small>Report already attached</small></span></div>
+                      <div className="bk-foot"><span>Thu 14, 6:30 pm</span><span className="pill">1 to 1</span></div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div className="carousel-bar">
+                <button type="button" aria-label="Previous academy screen" onClick={() => setSlide((value) => (value + SLIDES.length - 1) % SLIDES.length)}>‹</button>
+                <div className="dots-nav" role="tablist" aria-label="Academy screens">
+                  {SLIDES.map((item, index) => (
+                    <button key={item.id} type="button" role="tab" aria-selected={slide === index} aria-label={item.label} onClick={() => setSlide(index)}>{item.label}</button>
+                  ))}
                 </div>
+                <button type="button" aria-label="Next academy screen" onClick={() => setSlide((value) => (value + 1) % SLIDES.length)}>›</button>
               </div>
+            </div>
 
-              <div className="frag frag-cv">
-                <div className="frag-head"><span className="fi"><Icon id="i-doc" /></span><span><b>Lesson</b><small>Read before Hiro</small></span></div>
-                <span className="ln w80" /><span className="ln w60" />
-                <p className="cv-hit">Growth speeds up after week 5</p>
-                <span className="ln w90" /><span className="ln w70" /><span className="ln w40" />
-              </div>
-
-              <div className="frag frag-score">
-                <svg className="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" /><circle className="val" cx="50" cy="50" r="42" pathLength={100} strokeDasharray="74 100" /><text x="50" y="59" textAnchor="middle">74</text></svg>
-                <div><b>Scored report</b><small>Fix first: structure</small></div>
-              </div>
-
-              <div className="frag frag-coach">
-                <div className="date"><small>Thu</small><b>14</b></div>
-                <div><b>Coach session</b><small>6:30 pm, one to one</small></div>
+            <div className="course-rail" aria-label="Sample courses in the academy">
+              <div className="course-track">
+                {[...COURSES, ...COURSES].map(([title, meta, mark], index) => (
+                  <article className="course-chip" key={`${title}-${index}`}>
+                    <small>{meta}</small>
+                    <b>{title}</b>
+                    <span>{mark}</span>
+                  </article>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
         <section className="section wrap" aria-labelledby="why">
-          <h2 id="why" className="h2">A lesson that stops at the video is easy to forget.</h2>
+          <h2 id="why" className="h2">A course that ends at the video does not finish the job.</h2>
           <div className="cards3">
             <article className="pcard">
               <div className="pvis v1" aria-hidden="true">
@@ -311,8 +426,8 @@ export function Demo1Landing() {
                   Where does growth start to speed up, and why?
                 </div>
               </div>
-              <h3>The video ends, and nobody asks</h3>
-              <p>The quiz sits on the same lesson, so you find out what stuck before you leave the class.</p>
+              <h3>The lesson needs a check</h3>
+              <p>A quiz sits on the same lesson, so the student finds out what stuck before leaving class.</p>
             </article>
             <article className="pcard">
               <div className="pvis v2" aria-hidden="true">
@@ -320,26 +435,26 @@ export function Demo1Landing() {
                 <div className="bub hi"><img src={`${ASSET}/hiro-face.jpg`} alt="" width={160} height={160} /><span>What would you check before you trust that jump?</span></div>
                 <div className="pause"><span className="dots"><i /><i /><i /></span>14 seconds of silence</div>
               </div>
-              <h3>A right answer can still fall apart</h3>
-              <p>Hiro takes the lesson one step further and asks the second question.</p>
+              <h3>A quiz score is not the interview</h3>
+              <p>Hiro takes the week’s lesson one step further and asks the second question.</p>
             </article>
             <article className="pcard">
               <div className="pvis v3" aria-hidden="true">
-                <div className="mail"><b>Quiz result</b><span className="ln w90" /><p>You scored 62. Try the next lesson.</p><span className="ln w60" /></div>
+                <div className="mail"><b>Exam result</b><span className="ln w90" /><p>You scored 62. Try the next lesson.</p><span className="ln w60" /></div>
                 <div className="why">
                   <span className="why-score">62</span>
                   <div><b>Structure</b><small>The result came last, after two minutes of context.</small></div>
                 </div>
               </div>
-              <h3>A score with no next step</h3>
-              <p>The report names what cost you points, and the coach can start from that.</p>
+              <h3>The coach should see the gap</h3>
+              <p>The exam and the Hiro report name what to work on in the meeting.</p>
             </article>
           </div>
         </section>
 
         <section className="section wrap" aria-labelledby="one">
           <div className={`one${ribbon === "wait" ? " wait" : ""}${ribbon === "go" ? " go" : ""}`} id="oneplace" ref={oneRef}>
-            <h2 id="one" className="h2">Lesson, quiz, interview, and coach. One week, one place.</h2>
+            <h2 id="one" className="h2">One classroom for the whole week.</h2>
             <div className="one-stage">
               <svg className="ribbon rib-d" viewBox="0 0 1200 520" fill="none" aria-hidden="true">
                 <defs><linearGradient id="rg" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse"><stop stopColor="#D5DEFF" /><stop offset=".55" stopColor="#B4C6FF" /><stop offset="1" stopColor="#4C6CF3" /></linearGradient></defs>
@@ -352,15 +467,15 @@ export function Demo1Landing() {
                 <li className="bit b1"><div className="mini m-note"><span className="ln w80" /><span className="ln w60" /><span className="ln w90" /><span className="ln w40" /></div>Lesson</li>
                 <li className="bit b2"><div className="mini m-list"><span><i /><span className="ln w80" /></span><span><i /><span className="ln w60" /></span><span><i /><span className="ln w70" /></span></div>Quiz</li>
                 <li className="bit b3"><div className="mini m-call"><Icon id="i-video" /></div>Live class</li>
-                <li className="bit b4"><div className="mini m-memo"><Bars count={13} /></div>Notes</li>
+                <li className="bit b4"><div className="mini m-memo"><Bars count={13} /></div>Exam</li>
                 <li className="bit b5"><div className="mini m-sheet"><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>Hiro report</li>
                 <li className="bit b6"><div className="mini m-cal"><small>Thu</small><b>14</b></div>Coach time</li>
               </ul>
               <div className="hub">
                 <div className="hub-tile"><img className="mark" src={`${ASSET}/selectwise-mark.svg`} width={392} height={328} alt="SelectWise" /></div>
                 <ul className="hub-list">
-                  <li><span>Lessons and quizzes</span><b className="soon">Being built</b></li>
-                  <li><span>Live class</span><b className="soon">Being built</b></li>
+                  <li><span>Courses and classroom</span><b className="soon">Being built</b></li>
+                  <li><span>Practice and exams</span><b className="soon">Being built</b></li>
                   <li><span>Interview with Hiro</span><b className="live">Open</b></li>
                   <li><span>Coach sessions</span><b className="live">Open</b></li>
                 </ul>
@@ -371,97 +486,14 @@ export function Demo1Landing() {
 
         <section className="section wrap" id="learn" aria-labelledby="prod">
           <div className="split-head">
-            <h2 id="prod" className="h2">Learn, check, interview, then go again.</h2>
-            <p>Hiro interviews and coaching are open today. Lessons, quizzes, and live class are the first academy release and are still being built. The screens below use sample data.</p>
+            <h2 id="prod" className="h2">The academy loop, in one place.</h2>
+            <p>Hiro interviews and coaching are open today. Courses, classroom, practice, and exams are the academy release and are still being built. The screens use sample data.</p>
           </div>
           <div className="bento">
-            <article className="panel p-hiro">
-              <div className="panel-copy">
-                <h3>Hiro interview</h3>
-                <p>After the lesson, pick the role and how hard to push. Answer by voice or text.</p>
-              </div>
-              <div className="pv pv-hiro">
-                <div className="ui setup">
-                  <div className="row"><small>Target role</small><b>Product manager</b></div>
-                  <div className="row"><small>Experience level</small><b>Junior</b></div>
-                  <div className="row">
-                    <small id="diff-l">Difficulty <em>Try it</em></small>
-                    <div className="segment" role="group" aria-labelledby="diff-l">
-                      {(["easy", "medium", "hard"] as const).map((item) => (
-                        <button key={item} type="button" aria-pressed={level === item} onClick={() => setLevel(item)}>
-                          {item[0].toUpperCase() + item.slice(1)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="ui asks">
-                  <div className="asks-head"><img src={`${ASSET}/hiro-face.jpg`} alt="" width={160} height={160} /><span><b>Hiro</b><small>{LEVELS[level][0]}</small></span></div>
-                  <p aria-live="polite">{LEVELS[level][1]}</p>
-                  <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={22} /></div>
-                </div>
-              </div>
-            </article>
-
-            <article className="panel p-report">
-              <div className="panel-copy">
-                <h3>Scored report</h3>
-                <p>Five skills, each with a reason and a fix. Pick one.</p>
-              </div>
-              <div className="pv">
-                <div className="ui report">
-                  <div className="report-top">
-                    <svg className="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" /><circle className="val" cx="50" cy="50" r="42" pathLength={100} strokeDasharray="74 100" /><text x="50" y="59" textAnchor="middle">74</text></svg>
-                    <div><b>Overall score</b><small>Product manager, sample report</small></div>
-                  </div>
-                  <div className="skills" role="group" aria-label="Report skills">
-                    {([
-                      ["communication", "Communication", 78],
-                      ["depth", "Technical depth", 71],
-                      ["problem", "Problem solving", 76],
-                      ["structure", "Structure", 62],
-                      ["ownership", "Ownership", 83],
-                    ] as const).map(([id, label, score]) => (
-                      <button key={id} type="button" aria-pressed={skill === id} onClick={() => setSkill(id)}>
-                        <span>{label}</span><i style={{ ["--v" as string]: `${score}%` }} /><b>{score}</b>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="fix" aria-live="polite">
-                    <p><b>Why</b><span>{FIXES[skill][0]}</span></p>
-                    <p><b>Fix</b><span>{FIXES[skill][1]}</span></p>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <article className="panel p-coach" id="coaching">
-              <div className="panel-copy">
-                <h3>Coach booking</h3>
-                <p>Take the report to a person. Live class with the coach comes in the same academy release.</p>
-              </div>
-              <div className="pv">
-                <div className="ui booking">
-                  <div className="bk-head"><span className="avatar">PM</span><span><b>Product coach</b><small>Price set by the coach</small></span></div>
-                  <div className="days" role="group" aria-label="Sample days">
-                    {[["Tue", "12", "Tue 12"], ["Wed", "13", "Wed 13"], ["Thu", "14", "Thu 14"], ["Fri", "15", "Fri 15"]].map(([label, num, value]) => (
-                      <button key={value} type="button" aria-pressed={day === value} onClick={() => setDay(value)}><small>{label}</small>{num}</button>
-                    ))}
-                  </div>
-                  <div className="slots" role="group" aria-label="Sample times">
-                    {["5:00 pm", "6:30 pm", "8:00 pm"].map((time) => (
-                      <button key={time} type="button" aria-pressed={slot === time} onClick={() => setSlot(time)}>{time}</button>
-                    ))}
-                  </div>
-                  <div className="bk-foot"><span aria-live="polite">{day}, {slot}</span><a className="btn btn-ink btn-sm" href="/schedule">See real times</a></div>
-                </div>
-              </div>
-            </article>
-
             <article className="panel p-practice">
               <div className="panel-copy">
                 <h3>Lesson and quiz <span className="pill">Being built</span></h3>
-                <p>A short lesson, then a check on what you just learned. Not open yet; this is a preview. Try the sample quiz.</p>
+                <p>A short lesson, then a check on what you just learned. Try the sample quiz.</p>
               </div>
               <div className="pv pv-practice">
                 <div className="ui lesson" aria-hidden="true">
@@ -493,6 +525,96 @@ export function Demo1Landing() {
                 </div>
               </div>
             </article>
+
+            <article className="panel p-report">
+              <div className="panel-copy">
+                <h3>Week report</h3>
+                <p>Exam, Hiro, and the skill to fix, on one card. Pick a skill.</p>
+              </div>
+              <div className="pv">
+                <div className="scoreboard">
+                  <div className="score-hero">
+                    <div className="dial" style={{ ["--score" as string]: "74" }}>
+                      <b>74</b>
+                      <small>Hiro</small>
+                    </div>
+                    <div className="score-meta">
+                      <small>Week 3 · Product course</small>
+                      <strong>Ready, with one gap</strong>
+                      <div className="score-pills">
+                        <span>Exam <b>81</b></span>
+                        <span>Quiz <b>3/3</b></span>
+                        <span>Coach <b>Thu</b></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="skill-orbs" role="group" aria-label="Report skills">
+                    {SKILLS.map(([id, label, score]) => (
+                      <button key={id} type="button" aria-pressed={skill === id} onClick={() => setSkill(id)}>
+                        <i style={{ ["--v" as string]: `${score}` }}><b>{score}</b></i>
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="fix-card" aria-live="polite">
+                    <div className="fix-top"><span>{activeSkill[1]}</span><b>{activeSkill[2]}</b></div>
+                    <p><em>Why</em>{FIXES[skill][0]}</p>
+                    <p><em>Fix next</em>{FIXES[skill][1]}</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article className="panel p-hiro">
+              <div className="panel-copy">
+                <h3>Hiro checkpoint</h3>
+                <p>After the exam, Hiro interviews from the week’s work. Answer by voice or text.</p>
+              </div>
+              <div className="pv pv-hiro">
+                <div className="ui setup">
+                  <div className="row"><small>Target role</small><b>Product manager</b></div>
+                  <div className="row"><small>Experience level</small><b>Junior</b></div>
+                  <div className="row">
+                    <small id="diff-l">Difficulty <em>Try it</em></small>
+                    <div className="segment" role="group" aria-labelledby="diff-l">
+                      {(["easy", "medium", "hard"] as const).map((item) => (
+                        <button key={item} type="button" aria-pressed={level === item} onClick={() => setLevel(item)}>
+                          {item[0].toUpperCase() + item.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="ui asks">
+                  <div className="asks-head"><img src={`${ASSET}/hiro-face.jpg`} alt="" width={160} height={160} /><span><b>Hiro</b><small>{LEVELS[level][0]}</small></span></div>
+                  <p aria-live="polite">{LEVELS[level][1]}</p>
+                  <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={22} /></div>
+                </div>
+              </div>
+            </article>
+
+            <article className="panel p-coach" id="coaching">
+              <div className="panel-copy">
+                <h3>Coach, with the report open</h3>
+                <p>The meeting starts from the exam gap and the Hiro score. Live class uses the same coach.</p>
+              </div>
+              <div className="pv">
+                <div className="ui booking">
+                  <div className="bk-head"><span className="avatar">PM</span><span><b>Product coach</b><small>Price set by the coach</small></span></div>
+                  <div className="days" role="group" aria-label="Sample days">
+                    {[["Tue", "12", "Tue 12"], ["Wed", "13", "Wed 13"], ["Thu", "14", "Thu 14"], ["Fri", "15", "Fri 15"]].map(([label, num, value]) => (
+                      <button key={value} type="button" aria-pressed={day === value} onClick={() => setDay(value)}><small>{label}</small>{num}</button>
+                    ))}
+                  </div>
+                  <div className="slots" role="group" aria-label="Sample times">
+                    {["5:00 pm", "6:30 pm", "8:00 pm"].map((time) => (
+                      <button key={time} type="button" aria-pressed={slot === time} onClick={() => setSlot(time)}>{time}</button>
+                    ))}
+                  </div>
+                  <div className="bk-foot"><span aria-live="polite">{day}, {slot}</span><a className="btn btn-ink btn-sm" href="/schedule">See real times</a></div>
+                </div>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -500,7 +622,7 @@ export function Demo1Landing() {
           <div className="dark-light" aria-hidden="true"><i /><i /></div>
           <div className="wrap">
             <div className="dark-head">
-              <h2 id="hiro-h">After the lesson, Hiro asks the second question.</h2>
+              <h2 id="hiro-h">Hiro is the interview at the end of the lesson.</h2>
               <p>An AI interviewer that listens to your answer before choosing what to ask next. Try one here.</p>
             </div>
 
@@ -553,11 +675,11 @@ export function Demo1Landing() {
             <div className="cards3 dcards">
               <article className="dcard">
                 <div className="dvis d1" aria-hidden="true">
-                  <div className="cv"><span className="ln w60" /><span className="hit">Captain, debate team</span><span className="ln w90" /><span className="hit">Internship, 8 weeks</span><span className="ln w70" /></div>
-                  <div className="outs"><span>Who did you leave out?</span><span>What broke in week 1?</span></div>
+                  <div className="cv"><span className="ln w60" /><span className="hit">This week’s lesson</span><span className="ln w90" /><span className="hit">Exam answer, Q7</span><span className="ln w70" /></div>
+                  <div className="outs"><span>What did you check?</span><span>Which number moved?</span></div>
                 </div>
-                <h3>Reads your resume first</h3>
-                <p>What you’ve done becomes what you’re asked.</p>
+                <h3>Starts from the week’s work</h3>
+                <p>The lesson and the exam become the questions.</p>
               </article>
               <article className="dcard">
                 <div className="dvis d2" aria-hidden="true">
@@ -575,14 +697,14 @@ export function Demo1Landing() {
                   <div className="pdf"><Icon id="i-doc" />Report ready as PDF</div>
                 </div>
                 <h3>Scores every answer</h3>
-                <p>Feedback on each question, not one vague grade.</p>
+                <p>The coach can open this before the meeting.</p>
               </article>
             </div>
           </div>
         </section>
 
         <section className="section wrap" id="pricing" aria-labelledby="price-h">
-          <h2 id="price-h" className="h2">Pay for one interview at a time.</h2>
+          <h2 id="price-h" className="h2">Hiro is open now. The academy is next.</h2>
           <div className="price">
             <div className="ticket">
               <div className="fare">
@@ -608,7 +730,7 @@ export function Demo1Landing() {
               <div className="tags" aria-hidden="true"><span><i>DS</i>Design coach<em /></span><span><i>PM</i>Product coach<em /></span></div>
               <div>
                 <h3>Coaches set their own price</h3>
-                <p>You see it before you book. Academy course pricing is not on this page.</p>
+                <p>You see it before you book. Course pricing is not on this page.</p>
                 <a className="link" href="/schedule">See coaches <Icon id="i-arrow" /></a>
               </div>
             </div>
@@ -619,10 +741,10 @@ export function Demo1Landing() {
           <div className="close">
             <div className="beams" aria-hidden="true"><i /><i /><i /></div>
             <div className="close-copy">
-              <h2>The interview should not be the first time you use what you learned.</h2>
+              <h2>The interview should come after the lesson, not instead of it.</h2>
               <div className="actions">
-                <a className="btn btn-white" href="/interview/setup">Start Hiro <Icon id="i-arrow" /></a>
-                <a className="btn btn-line" href="/signup">Create account</a>
+                <a className="btn btn-white" href="/signup">Create account <Icon id="i-arrow" /></a>
+                <a className="btn btn-line" href="/interview/setup">Try Hiro</a>
               </div>
             </div>
             <div className="close-vis" aria-hidden="true">
@@ -639,11 +761,11 @@ export function Demo1Landing() {
           <a className="mailto" href="mailto:hello@selectwise.in">hello@selectwise.in</a>
         </div>
         <nav aria-label="Footer">
-          <div><h3>Product</h3>
+          <div><h3>Academy</h3>
+            <a href="#learn">Courses and classroom</a>
             <a href="/interview/setup">Start Hiro</a>
             <a href="/schedule">Book a coach</a>
-            <a href="/signup">Create account</a>
-            <a href="/login">Log in</a></div>
+            <a href="/signup">Create account</a></div>
           <div><h3>Company</h3>
             <a href="/about">About</a>
             <a href="/contact">Contact</a></div>

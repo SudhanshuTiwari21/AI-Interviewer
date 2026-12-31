@@ -5,7 +5,7 @@ import "./demo1.css";
 export const metadata: Metadata = {
   title: "SelectWise academy preview",
   description:
-    "Preview of the SelectWise academy: lessons, quizzes, Hiro interviews, and coach sessions. Hiro and coaching are open today.",
+    "Preview of SelectWise Academy: courses, classroom, practice, exams, Hiro interviews, and coach sessions. Hiro and coaching are open today.",
   robots: { index: false, follow: false },
 };
 
