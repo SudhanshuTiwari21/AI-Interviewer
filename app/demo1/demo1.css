@@ -384,7 +384,7 @@ html:has(.demo1){scroll-behavior:smooth;scroll-padding-top:104px;-webkit-text-si
   .demo1 .win-bar{padding:0 16px;height:50px}.demo1 .steps{display:none}
   .demo1 .win-body{padding:8px}.demo1 .tile{min-height:250px;border-radius:19px}
   .demo1 .ask{padding:4px 8px 8px}.demo1 .q{font-size:24px;margin:12px 0 16px}
-  .demo1 .frag-cv{display:none}
+  .demo1 .frag-cv{display:block;position:static;width:auto;grid-column:1/-1}
   .demo1 .frag-score, .demo1 .frag-coach{position:static;width:auto;border-radius:20px;padding:12px;display:flex;flex-direction:row;gap:10px;align-items:center;text-align:left;box-shadow:var(--sh)}
   .demo1 .frag-score .ring{width:50px;margin:0;flex:none}.demo1 .frag-score .ring text{font-size:34px}
   .demo1 .frag{font-size:14px}.demo1 .date{flex:none}
@@ -428,44 +428,10 @@ html:has(.demo1){scroll-behavior:smooth;scroll-padding-top:104px;-webkit-text-si
 --mask-mark:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 392 328%22%3E%3Cpath d=%22M0 108H92L157 238L112 328L0 108Z%22/%3E%3Cpath d=%22M126 108H218L232 136L186 230L126 108Z%22/%3E%3Cpath d=%22M300 0H392L234 328L186 230L300 0Z%22/%3E%3C/svg%3E");
 }
 
-/* Hero carousels and academy report */
-.demo1 .hero-carousel{margin-top:42px}
-.demo1 .carousel-stage{position:relative;min-height:520px}
-.demo1 .slide{position:absolute;inset:0;opacity:0;transform:translateX(28px);pointer-events:none;transition:opacity .45s ease, transform .45s ease}
-.demo1 .slide.on{opacity:1;transform:none;pointer-events:auto;position:relative}
-.demo1 .carousel-bar{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px}
-.demo1 .carousel-bar>button{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:28px;line-height:1;box-shadow:var(--sh)}
-.demo1 .dots-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.demo1 .dots-nav button{border:0;border-radius:99px;padding:8px 12px;background:rgba(255,255,255,.55);color:var(--muted);font-weight:600;font-size:14px}
-.demo1 .dots-nav button[aria-selected=true]{background:var(--ink);color:#fff}
-.demo1 .dash,.demo1 .exam-slide,.demo1 .coach-slide,.demo1 .lesson-slide{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);border-radius:32px;box-shadow:var(--sh-lg);padding:22px}
-.demo1 .dash-top,.demo1 .exam-top,.demo1 .exam-foot,.demo1 .fix-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.demo1 .dash-top{margin-bottom:16px;font-weight:600}
-.demo1 .dash-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px}
-.demo1 .dash-card{background:#fff;border-radius:22px;padding:16px;box-shadow:var(--sh);min-height:120px}
-.demo1 .dash-card.wide{grid-row:span 2;background:linear-gradient(180deg,#fff,#EAF0FF)}
-.demo1 .dash-card b,.demo1 .exam-slide h3,.demo1 .coach-report b{display:block;font:650 24px/1.15 var(--display);margin:8px 0}
-.demo1 .dash-card span,.demo1 .dash-card em,.demo1 .exam-slide p{color:var(--muted);font-size:14px;font-style:normal}
-.demo1 .dash-card .track{margin:16px 0 8px}
-.demo1 .lesson-slide{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:stretch}
-.demo1 .lesson-card,.demo1 .quiz-card{padding:16px}
-.demo1 .quiz-card>b{display:block;font:650 22px/1.2 var(--display);margin:8px 0 12px}
-.demo1 .exam-slide{max-width:760px;margin:0 auto;background:#fff}
-.demo1 .exam-top b{font:650 28px/1 var(--display);color:var(--blue)}
-.demo1 .exam-slide h3{margin:8px 0 16px}
-.demo1 .exam-foot{margin-top:16px;color:var(--muted);font-weight:600}
-.demo1 .coach-slide{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;background:linear-gradient(160deg,#fff,#FFEFE8)}
-.demo1 .coach-report{background:var(--ink);color:#fff;border-radius:28px;padding:28px}
-.demo1 .coach-report small,.demo1 .coach-report p{color:#D5DEFF}
-.demo1 .coach-report b{color:#fff;font-size:32px}
-.demo1 .slide .win-body .tile{min-height:340px}
-.demo1 .course-rail{margin-top:22px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.demo1 .course-track{display:flex;gap:12px;width:max-content;animation:rail 28s linear infinite}
-.demo1 .course-rail:hover .course-track{animation-play-state:paused}
-.demo1 .course-chip{width:210px;background:#fff;border-radius:22px;padding:16px 18px;box-shadow:var(--sh)}
-.demo1 .course-chip b{display:block;margin:6px 0;font:650 20px/1.15 var(--display)}
-.demo1 .course-chip span{display:inline-flex;padding:4px 9px;border-radius:99px;background:var(--t2);color:#2F49C2;font-size:13px;font-weight:600}
-@keyframes rail{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* Academy report */
+.demo1 .frag-cv .track{margin:4px 0 12px}
+.demo1 .frag-note{display:block;margin-top:8px;color:var(--muted)}
+.demo1 .fix-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .demo1 .scoreboard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:18px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .demo1 .score-hero{display:flex;gap:16px;align-items:center}
 .demo1 .dial{--score:74;flex:none;width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#1B2458 58%,transparent 59%),conic-gradient(#8FB2FF calc(var(--score)*1%),rgba(255,255,255,.16) 0);box-shadow:0 0 0 8px rgba(143,178,255,.12),0 16px 30px -16px #000}
@@ -487,16 +453,10 @@ html:has(.demo1){scroll-behavior:smooth;scroll-padding-top:104px;-webkit-text-si
 .demo1 .fix-card p{margin-top:8px;color:#3B4373;font-size:14px;line-height:1.4}
 .demo1 .fix-card em{display:block;font-style:normal;font-weight:700;color:var(--blue);font-size:12px;letter-spacing:.02em}
 @media(max-width:900px){
-  .demo1 .carousel-stage{min-height:0}
-  .demo1 .dash-grid,.demo1 .lesson-slide,.demo1 .coach-slide{grid-template-columns:1fr}
-  .demo1 .dash-card.wide{grid-row:auto}
   .demo1 .skill-orbs{grid-template-columns:repeat(3,1fr)}
-  .demo1 .dots-nav button{padding:8px 10px}
 }
 @media(max-width:600px){
-  .demo1 .hero-carousel{margin-top:28px}
-  .demo1 .slide .win-body{grid-template-columns:1fr}
+  .demo1 .frag-cv{display:block;position:static;width:auto;grid-column:1/-1}
   .demo1 .score-hero{align-items:flex-start}
   .demo1 .dial{width:88px;height:88px}
-  .demo1 .course-chip{width:180px}
 }

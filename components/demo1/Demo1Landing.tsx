@@ -32,23 +32,6 @@ const QUIZ = [
   { id: "w9", label: "Week 9", right: false },
 ] as const;
 
-const SLIDES = [
-  { id: "class", label: "Classroom" },
-  { id: "lesson", label: "Lesson" },
-  { id: "exam", label: "Exam" },
-  { id: "hiro", label: "Hiro" },
-  { id: "coach", label: "Coach" },
-] as const;
-
-const COURSES = [
-  ["Product course", "Week 3 of 8", "68%"],
-  ["Reading growth charts", "Lesson, 6 min", "Open"],
-  ["Timed exam", "20 questions", "Fri"],
-  ["Hiro checkpoint", "After the exam", "74"],
-  ["Live class", "Thu, 6:30 pm", "Coach"],
-  ["Interview structure", "Module 4", "Next"],
-] as const;
-
 type Skill = keyof typeof FIXES;
 type Level = keyof typeof LEVELS;
 
@@ -108,8 +91,6 @@ export function Demo1Landing() {
   const [answer, setAnswer] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [reply, setReply] = useState<ReturnType<typeof readAnswer> | null>(null);
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -169,12 +150,6 @@ export function Demo1Landing() {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setSlide((value) => (value + 1) % SLIDES.length), 4600);
-    return () => window.clearInterval(timer);
-  }, [paused]);
 
   useEffect(() => {
     if (!thinking || !answer) return;
@@ -289,126 +264,45 @@ export function Demo1Landing() {
               </div>
             </div>
 
-            <div
-              className="hero-carousel"
-              aria-roledescription="carousel"
-              aria-label="Academy week"
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-              onFocusCapture={() => setPaused(true)}
-              onBlurCapture={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false);
-              }}
-            >
-              <div className="carousel-stage">
-                <article className={`slide${slide === 0 ? " on" : ""}`} aria-hidden={slide !== 0}>
-                  <div className="dash">
-                    <div className="dash-top"><span>Student dashboard</span><b>Product course</b></div>
-                    <div className="dash-grid">
-                      <div className="dash-card wide">
-                        <small>Continue learning</small>
-                        <b>Reading a growth chart</b>
-                        <span className="track"><i style={{ width: "68%" }} /></span>
-                        <em>68% of the course</em>
-                      </div>
-                      <div className="dash-card"><small>Live class</small><b>Thu 6:30 pm</b><span>Attendance opens 10 min before</span></div>
-                      <div className="dash-card"><small>Exam due</small><b>Friday</b><span>20 questions, timed</span></div>
-                      <div className="dash-card"><small>Hiro checkpoint</small><b>After the exam</b><span>Scored report for the coach</span></div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className={`slide${slide === 1 ? " on" : ""}`} aria-hidden={slide !== 1}>
-                  <div className="lesson-slide">
-                    <div className="ui lesson-card">
-                      <div className="screen">
-                        <span className="play"><Icon id="i-play" /></span>
-                        <svg className="plot" viewBox="0 0 320 170" fill="none"><path d="M24 12v134h280" stroke="#9FB2EE" strokeWidth="2" /><path d="M24 146C110 140 170 110 290 26" stroke="#4C6CF3" strokeWidth="4" strokeLinecap="round" /><path d="M190 146V98" stroke="#6F8FFB" strokeWidth="2" strokeDasharray="5 5" /><circle cx="190" cy="98" r="6" fill="#fff" stroke="#3E5BDD" strokeWidth="3" /></svg>
-                      </div>
-                      <div className="lesson-meta"><b>Reading a growth chart</b><small>Lesson, 6 min · notes attached</small></div>
-                      <span className="track"><i /></span>
-                    </div>
-                    <div className="ui quiz-card">
-                      <small>Check yourself</small>
-                      <b>Where does growth start to speed up?</b>
-                      <span className="opt">Week 2</span>
-                      <span className="opt right">Week 5 <Icon id="i-check" /></span>
-                      <span className="opt">Week 9</span>
-                    </div>
-                  </div>
-                </article>
-
-                <article className={`slide${slide === 2 ? " on" : ""}`} aria-hidden={slide !== 2}>
-                  <div className="exam-slide">
-                    <div className="exam-top"><span>Timed exam</span><b>18:42</b></div>
-                    <p>Question 7 of 20</p>
-                    <h3>Sales rose after week 5. Which check comes first?</h3>
-                    <span className="opt">Assume the chart is right</span>
-                    <span className="opt right">See whether one campaign caused the jump</span>
-                    <span className="opt">Skip to the interview</span>
-                    <div className="exam-foot"><span>Auto-graded</span><b>Scorecard after submit</b></div>
-                  </div>
-                </article>
-
-                <article className={`slide${slide === 3 ? " on" : ""}`} aria-hidden={slide !== 3}>
-                  <div className="win">
-                    <div className="win-bar">
-                      <span className="win-title">Hiro checkpoint <em>After the exam</em></span>
-                      <span className="rec"><i />12:48</span>
-                    </div>
-                    <div className="win-body">
-                      <div className="tile">
-                        <img src={`${ASSET}/hiro.jpg`} alt="" width={900} height={768} />
-                        <span className="tile-name"><b>Hiro</b> <span className="wave"><i /><i /><i /><i /><i /></span></span>
-                      </div>
-                      <div className="ask">
-                        <span className="tag">From this week’s lesson</span>
-                        <p className="q">The chart <mark>speeds up after week 5</mark>. What would you check before you trust that?</p>
-                        <div className="answer">
-                          <div className="answer-top"><span>Your answer</span><span className="seg"><b>Voice</b><span>Text</span></span></div>
-                          <p>I would look at whether the jump came from one campaign<span className="caret" /></p>
-                          <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={28} /></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className={`slide${slide === 4 ? " on" : ""}`} aria-hidden={slide !== 4}>
-                  <div className="coach-slide">
-                    <div className="coach-report">
-                      <small>Coach sees this first</small>
-                      <b>Exam 81 · Hiro 74</b>
-                      <p>Structure dropped on the follow-up. Start the meeting there.</p>
-                    </div>
-                    <div className="ui booking">
-                      <div className="bk-head"><span className="avatar">PM</span><span><b>Product coach</b><small>Report already attached</small></span></div>
-                      <div className="bk-foot"><span>Thu 14, 6:30 pm</span><span className="pill">1 to 1</span></div>
-                    </div>
-                  </div>
-                </article>
-              </div>
-
-              <div className="carousel-bar">
-                <button type="button" aria-label="Previous academy screen" onClick={() => setSlide((value) => (value + SLIDES.length - 1) % SLIDES.length)}>‹</button>
-                <div className="dots-nav" role="tablist" aria-label="Academy screens">
-                  {SLIDES.map((item, index) => (
-                    <button key={item.id} type="button" role="tab" aria-selected={slide === index} aria-label={item.label} onClick={() => setSlide(index)}>{item.label}</button>
-                  ))}
+            <div className="scene" role="img" aria-label="Sample academy week. The lesson and exam lead into a Hiro checkpoint, then a coach session with the week report attached.">
+              <div className="win">
+                <div className="win-bar">
+                  <span className="win-title">Product course <em>Week 3 · Hiro checkpoint</em></span>
+                  <span className="steps" aria-hidden="true"><b className="on" /><b className="on" /><b className="on" /><b className="now" /><b /></span>
+                  <span className="rec"><i />12:48</span>
                 </div>
-                <button type="button" aria-label="Next academy screen" onClick={() => setSlide((value) => (value + 1) % SLIDES.length)}>›</button>
+                <div className="win-body">
+                  <div className="tile">
+                    <img src={`${ASSET}/hiro.jpg`} alt="" width={900} height={768} />
+                    <span className="tile-name"><b>Hiro</b> <span className="wave"><i /><i /><i /><i /><i /></span></span>
+                  </div>
+                  <div className="ask">
+                    <span className="tag">From this week’s lesson</span>
+                    <p className="q">The chart <mark>speeds up after week 5</mark>. What would you check before you trust that?</p>
+                    <div className="answer">
+                      <div className="answer-top"><span>Your answer</span><span className="seg"><b>Voice</b><span>Text</span></span></div>
+                      <p>I would look at whether the jump came from one campaign<span className="caret" /></p>
+                      <div className="mic-row"><span className="mic"><Icon id="i-mic" /></span><Bars count={28} /></div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div className="course-rail" aria-label="Sample courses in the academy">
-              <div className="course-track">
-                {[...COURSES, ...COURSES].map(([title, meta, mark], index) => (
-                  <article className="course-chip" key={`${title}-${index}`}>
-                    <small>{meta}</small>
-                    <b>{title}</b>
-                    <span>{mark}</span>
-                  </article>
-                ))}
+              <div className="frag frag-cv">
+                <div className="frag-head"><span className="fi"><Icon id="i-doc" /></span><span><b>This week’s lesson</b><small>Reading a growth chart</small></span></div>
+                <span className="track"><i style={{ width: "68%" }} /></span>
+                <p className="cv-hit">Quiz 3/3 · exam done</p>
+                <small className="frag-note">68% of the product course</small>
+              </div>
+
+              <div className="frag frag-score">
+                <svg className="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" /><circle className="val" cx="50" cy="50" r="42" pathLength={100} strokeDasharray="74 100" /><text x="50" y="59" textAnchor="middle">74</text></svg>
+                <div><b>Week report</b><small>Exam 81 · fix structure</small></div>
+              </div>
+
+              <div className="frag frag-coach">
+                <div className="date"><small>Thu</small><b>14</b></div>
+                <div><b>Coach session</b><small>Report already attached</small></div>
               </div>
             </div>
           </div>
