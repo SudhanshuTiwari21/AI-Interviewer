@@ -1,0 +1,27 @@
+<svg width="392" height="328" viewBox="0 0 392 328" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="392" height="328" fill="#E5E5E5"/>
+<g id="SelectWise final logo">
+<rect width="2224" height="672" transform="translate(-196 -172)" fill="white"/>
+<g id="selectwise logo">
+<g id="Symbol">
+<path id="Vector" d="M0 108H92L157 238L112 328L0 108Z" fill="url(#paint0_linear_0_1)"/>
+<path id="Vector_2" d="M126 108H218L232 136L186 230L126 108Z" fill="url(#paint1_linear_0_1)"/>
+<path id="Vector_3" d="M300 0H392L234 328L186 230L300 0Z" fill="url(#paint2_linear_0_1)"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1" x1="20" y1="100" x2="148" y2="300" gradientUnits="userSpaceOnUse">
+<stop stop-color="#151A42"/>
+<stop offset="1" stop-color="#2E3C80"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_1" x1="148" y1="100" x2="212" y2="228" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6F8FFB"/>
+<stop offset="1" stop-color="#3E5BDD"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_1" x1="348" y1="4.51491e-06" x2="212" y2="300" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8FB2FF"/>
+<stop offset="1" stop-color="#4C6CF3"/>
+</linearGradient>
+</defs>
+</svg>
