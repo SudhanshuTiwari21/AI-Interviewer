@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const ASSET = "/demo1/assets";
 const PHOTO = "/demo2";
 
 const STEPS = [
@@ -166,7 +165,7 @@ export function Demo2Landing() {
       <header className={`top${menuOpen ? " open" : ""}`}>
         <div className="top-bar">
           <a className="brand" href="#main" aria-label="SelectWise home">
-            <img src={`${ASSET}/selectwise-lockup-tight.png`} width={168} height={30} alt="selectwise" />
+            <img src={`${PHOTO}/selectwise-lockup.svg`} width={168} height={30} alt="selectwise" />
           </a>
           <nav className="nav" aria-label="Main">
             {nav.map(([href, label]) => (
@@ -424,7 +423,7 @@ export function Demo2Landing() {
       </main>
 
       <footer className="footer wrap">
-        <img src={`${ASSET}/selectwise-lockup-tight.png`} width={148} height={26} alt="selectwise" />
+        <img src={`${PHOTO}/selectwise-lockup.svg`} width={148} height={26} alt="selectwise" />
         <nav aria-label="Footer">
           <a href="#week">The week</a>
           <a href="/interview/setup">Start Hiro</a>
